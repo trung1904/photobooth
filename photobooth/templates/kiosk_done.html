@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Photobooth — Thanks</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}" />
+    <meta http-equiv="refresh" content="6;url={{ url_for('kiosk') }}" />
+  </head>
+  <body class="kiosk">
+    <main class="card center">
+      <div class="hero">
+        <div class="hero-title">THANK YOU!</div>
+        <div class="hero-sub">Quay lại màn hình chính sau vài giây…</div>
+      </div>
+      <a class="btn btn-primary" href="{{ url_for('kiosk') }}">Back to Home</a>
+    </main>
+  </body>
+</html>
+
+
+
+
+
+
+
+

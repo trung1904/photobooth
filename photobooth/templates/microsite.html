@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Your Photos</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}" />
+  </head>
+  <body class="microsite">
+    <main class="card">
+      <h1 class="h1">Ảnh của bạn</h1>
+      <p class="muted">Session: <span class="mono">{{ session.session_id }}</span></p>
+
+      {% if session.export_file %}
+        <a class="btn btn-primary" href="{{ url_for('microsite_file', session_id=session.session_id, relpath=session.export_file) }}">Tải ảnh JPG</a>
+      {% endif %}
+      {% if session.export_gif %}
+        <a class="btn" href="{{ url_for('microsite_file', session_id=session.session_id, relpath=session.export_gif) }}">Tải GIF</a>
+      {% endif %}
+      {% if not session.export_file and not session.export_gif %}
+        <div class="notice">
+          Chưa có file xuất bản trong prototype này. (Phần capture/render sẽ được thêm tiếp theo.)
+        </div>
+      {% endif %}
+
+      <h2 class="h2" style="margin-top: 18px;">Thông tin</h2>
+      <div class="kv">
+        <div class="k">Layout</div><div class="v">{{ session.layout_id }}</div>
+        <div class="k">Filter</div><div class="v">{{ session.filter_id }}</div>
+        <div class="k">Background</div><div class="v">{{ session.background_id }}</div>
+      </div>
+    </main>
+  </body>
+</html>
+
+

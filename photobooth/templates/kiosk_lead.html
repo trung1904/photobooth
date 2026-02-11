@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Photobooth — Lead</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}" />
+  </head>
+  <body class="kiosk">
+    <main class="card">
+      <h1 class="h1">Thông tin nhận ảnh</h1>
+      <p class="muted">Bạn có thể bỏ qua nếu không muốn để lại thông tin.</p>
+      <form method="post">
+        <div class="grid2">
+          <div>
+            <label class="label">Tên</label>
+            <input class="input" name="name" value="{{ session.lead.name }}" placeholder="Nguyễn Văn A" />
+          </div>
+          <div>
+            <label class="label">Số điện thoại</label>
+            <input class="input" name="phone" value="{{ session.lead.phone }}" placeholder="090..." />
+          </div>
+        </div>
+        <div style="margin-top: 12px;">
+          <label class="label">Email</label>
+          <input class="input" name="email" value="{{ session.lead.email }}" placeholder="you@email.com" />
+        </div>
+        <label class="check" style="margin-top: 12px;">
+          <input type="checkbox" name="consent" {% if session.lead.consent %}checked{% endif %}/>
+          <span>Đồng ý nhận thông tin & ưu đãi (tuỳ sự kiện)</span>
+        </label>
+        <div class="row">
+          <a class="btn" href="{{ url_for('kiosk_config', session_id=session.session_id) }}">Back</a>
+          <button class="btn btn-primary" type="submit">Continue</button>
+        </div>
+      </form>
+    </main>
+  </body>
+</html>
+
+
+
+
+
+
+
+

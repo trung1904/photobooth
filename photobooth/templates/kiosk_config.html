@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Photobooth — Config</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}" />
+  </head>
+  <body class="kiosk">
+    <main class="card">
+      <h1 class="h1">Chọn số khung ảnh</h1>
+      <form method="post">
+        <div class="grid2">
+          <label class="tile">
+            <input type="radio" name="layout_id" value="2" {% if session.layout_id == '2' %}checked{% endif %}/>
+            <div class="tile-title">2 ảnh</div>
+            <div class="tile-sub">2 khung</div>
+          </label>
+          <label class="tile">
+            <input type="radio" name="layout_id" value="3" {% if session.layout_id == '3' %}checked{% endif %}/>
+            <div class="tile-title">3 ảnh</div>
+            <div class="tile-sub">3 khung</div>
+          </label>
+        </div>
+        <div class="grid2" style="margin-top: 10px;">
+          <label class="tile">
+            <input type="radio" name="layout_id" value="4" {% if session.layout_id == '4' %}checked{% endif %}/>
+            <div class="tile-title">4 ảnh</div>
+            <div class="tile-sub">2x2</div>
+          </label>
+          <label class="tile">
+            <input type="radio" name="layout_id" value="6" {% if session.layout_id == '6' %}checked{% endif %}/>
+            <div class="tile-title">6 ảnh</div>
+            <div class="tile-sub">3x2</div>
+          </label>
+        </div>
+
+        <div class="row">
+          <a class="btn" href="{{ url_for('kiosk') }}">Back</a>
+          <button class="btn btn-primary" type="submit">Next</button>
+        </div>
+      </form>
+    </main>
+  </body>
+</html>
+
+

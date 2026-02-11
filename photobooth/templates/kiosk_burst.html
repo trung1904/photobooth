@@ -1,0 +1,180 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Photobooth — Burst</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}" />
+    <style>
+      .live { width: min(860px, 100%); border-radius: 18px; border: 1px solid rgba(255,255,255,.10); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+      .topbar { display:flex; justify-content:space-between; align-items:center; gap: 10px; }
+      .pill { display:inline-flex; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(168,85,247,.25); background: rgba(255,255,255,.70); color: var(--muted); gap:8px; align-items:center; }
+      .dot { width: 10px; height: 10px; border-radius: 999px; background: {% if camera_status.ok %}#38f5a6{% else %}#ff5a7a{% endif %}; }
+      .progress { margin-top: 12px; display:flex; gap: 10px; justify-content:center; align-items:center; color: var(--muted); }
+      .shots { font-size: 30px; font-weight: 900; color: var(--text); }
+      .countdown { font-size: 40px; font-weight: 900; margin-top: 8px; }
+      .thumbs { margin-top: 12px; display:grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+      .thumbs img { width: 100%; height: 88px; object-fit: cover; border-radius: 12px; border: 1px solid rgba(168,85,247,.20); background: rgba(255,255,255,.80); }
+      @media (max-width: 860px){ .thumbs { grid-template-columns: repeat(3, 1fr);} }
+      .camera-select { margin-top: 12px; display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+      .camera-select select { padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(168,85,247,.25); background: rgba(255,255,255,.90); font-size: 14px; min-width: 180px; }
+      .camera-select button { padding: 8px 16px; font-size: 14px; }
+      .camera-status { margin-top: 6px; font-size: 12px; color: var(--muted); text-align: center; }
+    </style>
+  </head>
+  <body class="kiosk">
+    <main class="card center">
+      <div class="topbar">
+        <a class="btn" href="{{ url_for('kiosk') }}">Cancel</a>
+        <div class="pill"><span class="dot"></span><span class="mono">{{ camera_status.message }}</span></div>
+      </div>
+
+      <h1 class="h1" style="margin-top: 12px;">Chụp nhanh {{ session.capture_target }} tấm</h1>
+      <p class="muted">Đứng tạo dáng liên tục — booth sẽ tự chụp từng tấm.</p>
+
+      {% if cameras|length > 1 %}
+      <div class="camera-select">
+        <select id="camera-select">
+          {% for cam in cameras %}
+            <option value="{{ cam.index }}" {% if cam.index == current_camera_index %}selected{% endif %}>
+              {{ cam.name }}{% if not cam.available %} (Không khả dụng){% endif %}
+            </option>
+          {% endfor %}
+        </select>
+        <button id="switch-camera-btn" class="btn" onclick="switchCamera()">Đổi Camera</button>
+      </div>
+      <div id="camera-switch-status" class="camera-status"></div>
+      {% endif %}
+
+      <img id="live" class="live" src="{{ url_for('kiosk_live_jpg', session_id=session.session_id) }}" alt="live" />
+      <div class="progress">
+        <div>Shots:</div>
+        <div id="shots" class="shots">0 / {{ session.capture_target }}</div>
+      </div>
+      <div id="cd" class="countdown"></div>
+
+      <div id="thumbs" class="thumbs"></div>
+
+      <div class="row" style="justify-content:center;">
+        <button id="startBtn" class="btn btn-primary btn-big" type="button">Start</button>
+      </div>
+
+      <script>
+        const live = document.getElementById("live");
+        const shots = document.getElementById("shots");
+        const thumbs = document.getElementById("thumbs");
+        const startBtn = document.getElementById("startBtn");
+        const cd = document.getElementById("cd");
+        const target = {{ session.capture_target }};
+
+        function refreshLive(){
+          live.src = live.src.split("?")[0] + "?t=" + Date.now();
+        }
+        setInterval(refreshLive, 40); // ~25 FPS for smoother preview
+
+        async function recordVideo(){
+          const res = await fetch("{{ url_for('api_record_video', session_id=session.session_id) }}", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: ""
+          });
+          const j = await res.json().catch(() => ({ ok:false, error: "Invalid JSON response" }));
+          if (!j.ok) throw new Error("record video failed");
+          return j.frames || [];
+        }
+
+        async function captureOne(videoFrames){
+          const res = await fetch("{{ url_for('api_capture_one', session_id=session.session_id) }}", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: "video_frames=" + encodeURIComponent(JSON.stringify(videoFrames))
+          });
+          const j = await res.json().catch(() => ({ ok:false, error: "Invalid JSON response" }));
+          if (!j.ok) throw new Error("capture failed");
+          shots.textContent = `${j.count} / ${j.target}`;
+          const img = document.createElement("img");
+          img.src = "{{ url_for('microsite_file', session_id=session.session_id, relpath='') }}" + j.thumb_relpath + "?t=" + Date.now();
+          img.alt = "thumb";
+          thumbs.appendChild(img);
+          return j;
+        }
+
+        async function runBurst(){
+          startBtn.disabled = true;
+          startBtn.textContent = "Capturing…";
+          thumbs.innerHTML = "";
+          shots.textContent = `0 / ${target}`;
+
+          try{
+            for (let i = 0; i < target; i++){
+              // countdown 5s trước mỗi lần chụp (đồng thời record video)
+              cd.textContent = "5";
+              const videoPromise = recordVideo(); // Start recording immediately
+              for (let t = 4; t >= 1; t--){
+                await new Promise(r => setTimeout(r, 1000));
+                cd.textContent = String(t);
+              }
+              await new Promise(r => setTimeout(r, 1000));
+              cd.textContent = "FLASH";
+              const videoResult = await videoPromise; // Wait for video recording to finish
+              await captureOne(videoResult);
+              cd.textContent = "";
+            }
+          } catch (e) {
+            alert("Capture lỗi: " + (e && e.message ? e.message : String(e)));
+            startBtn.disabled = false;
+            startBtn.textContent = "Start";
+            return;
+          }
+
+          window.location.href = "{{ url_for('kiosk_select', session_id=session.session_id) }}";
+        }
+
+        startBtn.addEventListener("click", runBurst);
+
+        async function switchCamera() {
+          const select = document.getElementById('camera-select');
+          const btn = document.getElementById('switch-camera-btn');
+          const status = document.getElementById('camera-switch-status');
+          if (!select || !btn) return;
+          
+          const cameraIndex = parseInt(select.value);
+          btn.disabled = true;
+          status.textContent = 'Đang đổi camera...';
+          status.style.color = '#666';
+          
+          try {
+            const res = await fetch('/api/camera/switch', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ camera_index: cameraIndex })
+            });
+            const data = await res.json();
+            
+            if (data.ok) {
+              status.textContent = '✓ Đã đổi camera thành công!';
+              status.style.color = '#38f5a6';
+              // Reload preview after a short delay
+              setTimeout(() => {
+                refreshLive();
+                status.textContent = '';
+              }, 1000);
+            } else {
+              status.textContent = '✗ Lỗi: ' + (data.error || 'Không xác định');
+              status.style.color = '#ff5a7a';
+            }
+          } catch (error) {
+            status.textContent = '✗ Lỗi: ' + error.message;
+            status.style.color = '#ff5a7a';
+          } finally {
+            btn.disabled = false;
+          }
+        }
+      </script>
+    </main>
+  </body>
+</html>
+
+

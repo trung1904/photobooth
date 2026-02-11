@@ -1,0 +1,150 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Photobooth — Style</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}" />
+    <style>
+      .style-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+      .preview-panel {
+        background: rgba(255,255,255,.90);
+        border-radius: 8px;
+        padding: 20px;
+        text-align: center;
+        position: sticky;
+        top: 20px;
+        height: fit-content;
+      }
+      .preview-panel h2 {
+        margin-top: 0;
+        font-size: 18px;
+        color: #666;
+      }
+      .preview-img {
+        max-width: 100%;
+        border-radius: 4px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        background: white;
+        padding: 8px;
+      }
+      .preview-loading {
+        color: #999;
+        padding: 40px;
+      }
+      @media (max-width: 900px) {
+        .style-container {
+          grid-template-columns: 1fr;
+        }
+        .preview-panel {
+          position: static;
+        }
+      }
+    </style>
+  </head>
+  <body class="kiosk">
+    <main class="card" style="max-width: 1400px;">
+      <h1 class="h1">Chọn filter & khung</h1>
+      <p class="muted">Các ảnh đã chọn: {{ session.layout_id }} tấm. Bước này chỉ là style, không chụp lại.</p>
+      
+      <div class="style-container">
+        <div>
+          <form method="post" id="styleForm">
+            <h2 class="h2">Filter</h2>
+            <select name="filter_id" id="filter_id" class="select">
+              <option value="none" {% if session.filter_id=='none' %}selected{% endif %}>None</option>
+              <option value="bw" {% if session.filter_id=='bw' %}selected{% endif %}>B&W</option>
+              <option value="warm" {% if session.filter_id=='warm' %}selected{% endif %}>Warm</option>
+            </select>
+
+            <h2 class="h2">Background</h2>
+            <select name="background_id" id="background_id" class="select">
+              <option value="none" {% if session.background_id=='none' %}selected{% endif %}>None</option>
+              <option value="paris" {% if session.background_id=='paris' %}selected{% endif %}>Paris (stub)</option>
+              <option value="moon" {% if session.background_id=='moon' %}selected{% endif %}>Moon (stub)</option>
+            </select>
+
+            <h2 class="h2">Motion (GIF)</h2>
+            <select name="motion_mode" class="select">
+              <option value="photo" {% if session.motion_mode=='photo' %}selected{% endif %}>GIF thường (1→N)</option>
+              <option value="boomerang" {% if session.motion_mode=='boomerang' %}selected{% endif %}>Boomerang (1→N→1)</option>
+            </select>
+            <div class="grid2" style="margin-top: 10px;">
+              <div>
+                <label class="label">Frames logic (tham khảo)</label>
+                <input class="input" type="number" name="motion_frames" min="6" max="20" value="{{ session.motion_frames }}" />
+              </div>
+              <div>
+                <label class="label">FPS (GIF)</label>
+                <input class="input" type="number" name="motion_fps" min="4" max="15" value="{{ session.motion_fps }}" />
+              </div>
+            </div>
+
+            <h2 class="h2">Khung vẽ (overlay PNG)</h2>
+            <label class="label">Đường dẫn file PNG overlay (tương đối từ thư mục session)</label>
+            <input class="input" type="text" name="overlay_path" value="{{ session.overlay_path or '' }}" placeholder="Ví dụ: overlays/frame_4.png" />
+            <p class="muted" style="font-size: 12px; margin-top: 4px;">Để trống nếu không dùng overlay. File PNG phải có alpha channel (trong suốt).</p>
+
+            <div class="row">
+              <a class="btn" href="{{ url_for('kiosk_select', session_id=session.session_id) }}">Back</a>
+              <button class="btn btn-primary" type="submit">Render JPG + GIF</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="preview-panel">
+          <h2>Preview thành phẩm</h2>
+          <div id="previewContainer">
+            <div class="preview-loading">Đang tải preview...</div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      const sessionId = "{{ session.session_id }}";
+      const layoutId = "{{ session.layout_id }}";
+      let previewTimeout = null;
+
+      function updatePreview() {
+        const filterId = document.getElementById("filter_id").value;
+        const backgroundId = document.getElementById("background_id").value;
+        
+        const url = `/api/kiosk/${sessionId}/preview?filter_id=${filterId}&background_id=${backgroundId}&layout_id=${layoutId}&t=${Date.now()}`;
+        const container = document.getElementById("previewContainer");
+        container.innerHTML = '<div class="preview-loading">Đang render...</div>';
+        
+        const img = new Image();
+        img.className = "preview-img";
+        img.onload = () => {
+          container.innerHTML = "";
+          container.appendChild(img);
+        };
+        img.onerror = () => {
+          container.innerHTML = '<div class="preview-loading" style="color: #d00;">Lỗi render preview</div>';
+        };
+        img.src = url;
+      }
+
+      // Debounce preview updates
+      function schedulePreview() {
+        if (previewTimeout) clearTimeout(previewTimeout);
+        previewTimeout = setTimeout(updatePreview, 300);
+      }
+
+      document.getElementById("filter_id").addEventListener("change", schedulePreview);
+      document.getElementById("background_id").addEventListener("change", schedulePreview);
+
+      // Initial preview
+      updatePreview();
+    </script>
+  </body>
+</html>
+
+

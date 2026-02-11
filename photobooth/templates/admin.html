@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Photobooth Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}" />
+  </head>
+  <body class="admin">
+    <main class="card">
+      <h1 class="h1">Admin Dashboard</h1>
+      <div class="kv">
+        <div class="k">Data dir</div><div class="v mono">{{ cfg.data_dir }}</div>
+        <div class="k">Base URL</div><div class="v mono">{{ cfg.base_url }}</div>
+        <div class="k">Queue tick</div><div class="v">{{ cfg.queue_tick_seconds }}s</div>
+      </div>
+
+      <h2 class="h2" style="margin-top: 18px;">Camera Settings</h2>
+      <div class="kv">
+        <div class="k">Current Camera</div><div class="v">Camera {{ cfg.camera_index }}</div>
+        <div class="k">Resolution</div><div class="v">{{ cfg.camera_width }}x{{ cfg.camera_height }}</div>
+      </div>
+      <div style="margin-top: 12px;">
+        <label for="camera-select" style="display: block; margin-bottom: 6px;">Switch Camera:</label>
+        <select id="camera-select" style="padding: 6px; min-width: 200px;">
+          {% for cam in cameras %}
+            <option value="{{ cam.index }}" {% if cam.index == cfg.camera_index %}selected{% endif %}>
+              {{ cam.name }} {% if not cam.available %}(Unavailable){% endif %}
+            </option>
+          {% endfor %}
+        </select>
+        <button id="switch-camera-btn" class="btn" style="margin-left: 8px;" onclick="switchCamera()">Switch</button>
+        <span id="camera-status" style="margin-left: 12px;"></span>
+      </div>
+
+      <h2 class="h2" style="margin-top: 18px;">Queue state</h2>
+      <div class="kv">
+        <div class="k">Processed OK</div><div class="v">{{ queue_state.processed_ok }}</div>
+        <div class="k">Processed Failed</div><div class="v">{{ queue_state.processed_failed }}</div>
+        <div class="k">Last tick</div><div class="v mono">{{ queue_state.last_tick_at_ms }}</div>
+        <div class="k">Last error</div><div class="v mono">{{ queue_state.last_error }}</div>
+      </div>
+
+      <form method="post" action="{{ url_for('admin_enqueue_test') }}" style="margin-top: 12px;">
+        <button class="btn" type="submit">Enqueue test job (will fail)</button>
+      </form>
+
+      <h2 class="h2" style="margin-top: 18px;">Recent jobs</h2>
+      <div class="table">
+        <div class="tr th">
+          <div>time</div><div>type</div><div>status</div><div>attempts</div><div>next_run</div><div>error</div>
+        </div>
+        {% for j in jobs %}
+          <div class="tr">
+            <div class="mono">{{ j.created_at_ms }}</div>
+            <div class="mono">{{ j.job_type }}</div>
+            <div class="mono">{{ j.status }}</div>
+            <div class="mono">{{ j.attempts }}</div>
+            <div class="mono">{{ j.next_run_at_ms }}</div>
+            <div class="mono clamp">{{ j.last_error }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </main>
+    <script>
+      function switchCamera() {
+        const select = document.getElementById('camera-select');
+        const btn = document.getElementById('switch-camera-btn');
+        const status = document.getElementById('camera-status');
+        const cameraIndex = parseInt(select.value);
+        
+        btn.disabled = true;
+        status.textContent = 'Switching...';
+        status.style.color = '#666';
+        
+        fetch('/api/camera/switch', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ camera_index: cameraIndex })
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.ok) {
+            status.textContent = '✓ Switched successfully!';
+            status.style.color = 'green';
+            setTimeout(() => {
+              status.textContent = '';
+            }, 3000);
+          } else {
+            status.textContent = '✗ Error: ' + (data.error || 'Unknown error');
+            status.style.color = 'red';
+          }
+          btn.disabled = false;
+        })
+        .catch(error => {
+          status.textContent = '✗ Error: ' + error.message;
+          status.style.color = 'red';
+          btn.disabled = false;
+        });
+      }
+    </script>
+  </body>
+</html>
+
+
+
+
+
+
+

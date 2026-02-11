@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  photobooth:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - PHOTOBOOTH_BASE_URL=http://localhost:8000
+      - PHOTOBOOTH_CAMERA_INDEX=0
+      - PHOTOBOOTH_CAMERA_WIDTH=1920
+      - PHOTOBOOTH_CAMERA_HEIGHT=1080
+    volumes:
+      - ./data:/app/data
+      - ./assets:/app/assets
+    devices:
+      - /dev/video0:/dev/video0  # Camera device (Linux)
+    restart: unless-stopped
+

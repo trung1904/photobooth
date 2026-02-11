@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Photobooth Kiosk</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}" />
+  </head>
+  <body class="kiosk">
+    <div class="idle-decorations">
+      <div class="decoration-circle circle-1"></div>
+      <div class="decoration-circle circle-2"></div>
+      <div class="decoration-circle circle-3"></div>
+      <div class="decoration-circle circle-4"></div>
+      <div class="decoration-circle circle-5"></div>
+      <div class="decoration-circle circle-6"></div>
+      <div class="decoration-circle circle-7"></div>
+      <!-- Flying stars -->
+      <div class="flying-star fly-1">⭐</div>
+      <div class="flying-star fly-2">✨</div>
+      <div class="flying-star fly-3">💫</div>
+      <div class="flying-star fly-4">⭐</div>
+      <div class="flying-star fly-5">✨</div>
+      <div class="flying-star fly-6">💫</div>
+      <div class="flying-star fly-7">⭐</div>
+      <div class="flying-star fly-8">✨</div>
+    </div>
+    <main class="card center">
+      <div class="hero">
+        <div class="hero-title">Photobooth</div>
+        <div class="hero-sub" style="font-size: 14px; margin-top: 8px;">by Trunghoang</div>
+      </div>
+      <form method="post" action="{{ url_for('kiosk_start') }}">
+        <button class="btn btn-primary btn-big" type="submit">Start</button>
+      </form>
+    </main>
+  </body>
+</html>
+
+

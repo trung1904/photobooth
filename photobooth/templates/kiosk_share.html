@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Photobooth — Share</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}" />
+    <style>
+      .share-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
+        max-width: 1200px;
+        margin: 0 auto;
+        align-items: start;
+      }
+      .preview-section {
+        background: rgba(255,255,255,.90);
+        border-radius: 8px;
+        padding: 20px;
+        text-align: center;
+      }
+      .preview-section h2 {
+        margin-top: 0;
+        font-size: 18px;
+        color: #333;
+      }
+      .preview-img {
+        max-width: 100%;
+        border-radius: 4px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        background: white;
+        padding: 8px;
+        margin-bottom: 12px;
+      }
+      .preview-gif {
+        max-width: 100%;
+        border-radius: 4px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        background: white;
+        padding: 8px;
+      }
+      @media (max-width: 900px) {
+        .share-container {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body class="kiosk">
+    <main class="card" style="max-width: 1200px;">
+      <h1 class="h1">Thành phẩm & QR</h1>
+      
+      <div class="share-container">
+        <div class="preview-section">
+          <h2>Thành phẩm</h2>
+          {% if session.export_file %}
+            <div style="margin-bottom: 20px;">
+              <h3 style="font-size: 14px; color: #666; margin-bottom: 8px;">Ảnh Photobooth (JPG)</h3>
+              <img class="preview-img" src="{{ url_for('microsite_file', session_id=session.session_id, relpath=session.export_file) }}" alt="Final JPG" />
+            </div>
+          {% endif %}
+          {% if session.export_gif %}
+            <div>
+              <h3 style="font-size: 14px; color: #666; margin-bottom: 8px;">Video GIF (5s motion)</h3>
+              <img class="preview-gif" src="{{ url_for('microsite_file', session_id=session.session_id, relpath=session.export_gif) }}" alt="Final GIF" />
+            </div>
+          {% endif %}
+          {% if not session.export_file and not session.export_gif %}
+            <p class="muted">Chưa có thành phẩm</p>
+          {% endif %}
+        </div>
+
+        <div class="center">
+          <h2 class="h2">Quét QR để tải</h2>
+          {% if cloud_urls %}
+            <p class="muted" style="color: #38f5a6; font-weight: 600;">✓ Đã upload lên cloud - truy cập từ mọi nơi</p>
+          {% else %}
+            <p class="muted" style="color: #ffa500;">⚠ Link local - chỉ truy cập được trong mạng nội bộ</p>
+          {% endif %}
+          <p class="muted">Link: <span class="mono" style="word-break: break-all;">{{ session.share_url }}</span></p>
+          <div class="qr-wrap">
+            <img class="qr" src="{{ url_for('microsite_file', session_id=session.session_id, relpath=qr_relpath) }}" alt="QR" />
+          </div>
+          <div class="row" style="margin-top: 20px;">
+            <a class="btn" href="{{ url_for('kiosk',) }}">Home</a>
+            <a class="btn btn-primary" href="{{ url_for('kiosk_done', session_id=session.session_id) }}">Done</a>
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
+
+
